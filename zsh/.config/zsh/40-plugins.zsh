@@ -23,6 +23,14 @@ ZVM_CLIPBOARD_USE_OSC52=true
 # zsh-vi-mode: leave insert mode by typing "jk" instead of Esc? Uncomment:
 # ZVM_VI_INSERT_ESCAPE_BINDKEY=jk
 
+# fzf-tab: Tab completion.
+# While completing `cd`, show a tree of the highlighted folder on the right
+# (eza is installed in step 2).
+zstyle ':fzf-tab:complete:cd:*' fzf-preview \
+  'eza --all --long --tree --level=2 --icons --color=always --group-directories-first -- $realpath'
+# Tab moves to the next entry, Shift-Tab to the previous one.
+zstyle ':fzf-tab:*' fzf-flags --bind=tab:down,shift-tab:up
+
 # --- Load the plugins --------------------------------------------------------
 _antidote_src="${XDG_DATA_HOME:-$HOME/.local/share}/antidote"
 

@@ -26,11 +26,13 @@ compinit
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 # Coloured file list in completion (uses dircolors' LS_COLORS)
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-# Arrow keys move inside the completion menu
-zstyle ':completion:*' menu select
-# Group completions by type with a heading
+# Group completions by type with a heading (no colour codes here: fzf-tab
+# shows the headings and ignores colour codes)
 zstyle ':completion:*' group-name ''
-zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+zstyle ':completion:*:descriptions' format '-- %d --'
+# Keep zsh's own completion menu OFF. The fzf-tab plugin (40-plugins.zsh)
+# needs this to read what you typed before it opens its fuzzy list.
+zstyle ':completion:*' menu no
 # Cache slow completions (apt, docker, ...)
 zstyle ':completion:*' use-cache on
 zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcache"
