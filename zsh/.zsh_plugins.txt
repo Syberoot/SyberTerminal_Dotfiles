@@ -1,0 +1,27 @@
+# ---------------------------------------------------------------------------
+#  zsh plugins (loaded by antidote - see 40-plugins.zsh)
+#
+#  One plugin per line as "github-user/repository". Lines starting with #
+#  are comments. ORDER MATTERS - see the comments.
+#
+#  Add a plugin:    add a line here, then run `exec zsh`
+#  Update plugins:  antidote update
+# ---------------------------------------------------------------------------
+
+# Tab completion powered by fzf.
+# Must load AFTER completion is initialised (10-options.zsh) and BEFORE the
+# two widget-wrapping plugins below it.
+Aloxaf/fzf-tab
+
+# Fish-like grey suggestion from your history, accepted with the Right arrow.
+zsh-users/zsh-autosuggestions
+
+# Vi key bindings: Esc enters normal mode, i enters insert mode.
+jeffreytse/zsh-vi-mode
+
+# Syntax highlighting. It wraps every other command-line widget, so it loads late.
+zdharma-continuum/fast-syntax-highlighting
+
+# Up/Down search the history for what you already typed.
+# Must load after the syntax highlighter.
+zsh-users/zsh-history-substring-search

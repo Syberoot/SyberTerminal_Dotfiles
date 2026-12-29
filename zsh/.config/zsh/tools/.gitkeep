@@ -1,0 +1,4 @@
+# Shell integration files for individual tools live here, one file per tool.
+# They are loaded at the end of ~/.zshrc.
+#
+# Examples that will be added in later steps: starship.zsh, fzf.zsh, zoxide.zsh

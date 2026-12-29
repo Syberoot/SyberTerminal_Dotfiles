@@ -1,0 +1,16 @@
+# Editor / OS noise
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Keep empty folders in git
+!.gitkeep
+
+# Machine-specific secrets never belong in a dotfiles repo
+.env
+*.pem
+*.key
+id_rsa*
+id_ed25519*
