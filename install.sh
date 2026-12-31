@@ -5,7 +5,8 @@
 #  Sets up a new Linux machine (Ubuntu, Debian, Fedora, Arch, openSUSE, WSL):
 #    1. installs the programs the dotfiles need,
 #    2. links every package in this repository into your home folder (stow),
-#    3. optionally makes zsh your default shell.
+#    3. downloads the tmux plugins (TPM),
+#    4. optionally makes zsh your default shell.
 #
 #  Usage:
 #    ./install.sh                 do everything
@@ -43,12 +44,14 @@ PROGRAMS=(
   "fzf:fzf"
   "eza:eza"
   "starship:starship"       # step 3
+  "tmux:tmux"               # step 4
 )
 
 # --- Packages (top-level folders in this repo) to link ----------------------
 PACKAGES=(
   "zsh"                     # steps 1-2
   "starship"                # step 3
+  "tmux"                    # step 4
 )
 
 # --- Helpers ------------------------------------------------------------------
@@ -122,7 +125,23 @@ if ! stow -d "$REPO_DIR" -t "$HOME" "${PACKAGES[@]}"; then
 fi
 log "linked. Check with: ls -l ~/.zshrc"
 
-# --- 3. Default shell ----------------------------------------------------------
+# --- 3. tmux plugins (TPM) ------------------------------------------------------
+# TPM is cloned once into ~/.local/share/tmux/plugins; its installer then
+# downloads the plugins listed in ~/.config/tmux/tmux.conf, so tmux is
+# complete on its first start.
+TPM_DIR="$HOME/.local/share/tmux/plugins/tpm"
+if command -v tmux >/dev/null 2>&1 && [ -f "$HOME/.config/tmux/tmux.conf" ]; then
+  if [ ! -d "$TPM_DIR" ]; then
+    log "downloading the tmux plugin manager (TPM)"
+    git clone -q https://github.com/tmux-plugins/tpm "$TPM_DIR" || warn "could not download TPM"
+  fi
+  if [ -x "$TPM_DIR/bin/install_plugins" ]; then
+    log "installing the tmux plugins"
+    "$TPM_DIR/bin/install_plugins" >/dev/null || warn "tmux plugins not installed: open tmux and press prefix + I"
+  fi
+fi
+
+# --- 4. Default shell ----------------------------------------------------------
 ZSH_BIN="$(command -v zsh || true)"
 if [ -z "$ZSH_BIN" ]; then
   warn "zsh is not installed yet"

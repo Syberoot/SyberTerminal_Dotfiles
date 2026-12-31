@@ -42,7 +42,7 @@ become the default shell. It detects the package manager (`apt`, `dnf`,
 
 | File | What it does |
 |---|---|
-| `install.sh` | Installs the programs, links the packages, sets the default shell |
+| `install.sh` | Installs the programs, links the packages, downloads the tmux plugins, sets the default shell |
 | `zsh/.zshrc` | The entry point. zsh reads it at start; it loads everything in `~/.config/zsh/` |
 | `zsh/.zsh_plugins.txt` | The list of zsh plugins (read by antidote, the plugin manager) |
 | `zsh/.config/zsh/00-env.zsh` | Environment: PATH, editor, language, XDG folders |
@@ -52,6 +52,8 @@ become the default shell. It detects the package manager (`apt`, `dnf`,
 | `zsh/.config/zsh/40-plugins.zsh` | Plugin settings and loading, the `cd` Tab menu preview, Tab right after `cd`, Up/Down history search |
 | `zsh/.config/zsh/tools/fzf.zsh` | fzf keys: Alt-R history, Ctrl-T file, Alt-C folder. Also the final Tab binding |
 | `zsh/.config/zsh/tools/starship.zsh` | Starts the starship prompt |
+| `tmux/.config/tmux/tmux.conf` | tmux: keys, status line, plugins (sessionx, floax, resurrect, continuum) |
+| `zsh/.config/zsh/tools/tmux.zsh` | Shortcuts for tmux (`tm`, `tl`) and the optional automatic start over SSH |
 | `starship/.config/starship.toml` | The look of the prompt |
 
 A new tool that only needs a line in the shell gets its own file in
@@ -77,10 +79,16 @@ SyberTerminal_Dotfiles/
 │       ├── 00-env.zsh ... 40-plugins.zsh
 │       └── tools/
 │           ├── fzf.zsh
-│           └── starship.zsh
-└── starship/                     <- package "starship"
-    └── .config/starship.toml -> ~/.config/starship.toml
+│           ├── starship.zsh
+│           └── tmux.zsh
+├── starship/                     <- package "starship"
+│   └── .config/starship.toml -> ~/.config/starship.toml
+└── tmux/                         <- package "tmux"
+    └── .config/tmux/tmux.conf -> ~/.config/tmux/tmux.conf
 ```
+
+Not in the repository (downloaded again on each machine): the zsh plugins in
+`~/.cache/antidote` and the tmux plugins in `~/.local/share/tmux/plugins`.
 
 **GNU Stow** creates the links. Running `stow zsh` inside the repo makes
 `~/.zshrc` a symlink that points to `SyberTerminal_Dotfiles/zsh/.zshrc`.
@@ -142,8 +150,8 @@ readlink ~/.zshrc
 | done (step 2) | fzf | fuzzy finder, powers the Tab menu and search keys | `zsh/.config/zsh/tools/fzf.zsh` |
 | done (step 2) | eza | file listing (`ls` with tree view and column names) | aliases in `20-aliases.zsh` |
 | done (step 3) | starship | prompt | `starship/.config/starship.toml` |
-| next | tmux + TPM (tmux-sessionx, tmux-floax) | terminal multiplexer | `~/.config/tmux/` |
-| planned | lazygit, gh, git-delta | git tools | `~/.config/lazygit/`, `~/.gitconfig` |
+| done (step 4) | tmux + TPM (tmux-sessionx, tmux-floax, resurrect, continuum) | terminal multiplexer | `tmux/.config/tmux/tmux.conf` |
+| next | lazygit, gh, git-delta | git tools | `~/.config/lazygit/`, `~/.gitconfig` |
 | planned | neovim + LazyVim | editor | `~/.config/nvim/` |
 | planned | zoxide, atuin | smart `cd`, history search | shell integration + `~/.config/atuin/` |
 | planned | bat, fd-find, ripgrep | modern core utilities | aliases + `~/.config/bat/` |
@@ -241,3 +249,64 @@ four levels), the git branch and status, the duration of commands that took
 longer than two seconds, and a green arrow that turns red when the last
 command failed. All options: [starship.rs/config](https://starship.rs/config/).
 Run `starship config` to see the configuration starship actually loaded.
+
+---
+
+## Step 4 - tmux (sessions that survive a lost connection)
+
+```bash
+sudo apt install -y tmux
+./install.sh --no-packages        # links the package and downloads the tmux plugins
+exec zsh
+```
+
+**What tmux is.** A *multiplexer*: one program that keeps several terminals
+(sessions, windows, panes) open inside itself. tmux keeps running on the server
+when your SSH connection drops. You log in again, attach, and everything is
+still there, still running. That is why it is the main tool for remote work.
+
+**TPM** is the tmux plugin manager (like antidote for zsh). It downloads the
+plugins listed in `tmux.conf` into `~/.local/share/tmux/plugins`. Inside tmux,
+`prefix + I` installs them and `prefix + U` updates them.
+
+| Plugin | Opened with | What it does |
+|---|---|---|
+| tmux-sessionx | `prefix + o` | Lists your sessions in a fuzzy-searchable window with a preview. Type to search, Enter to open, Ctrl-n for a new session |
+| tmux-floax | `prefix + p` | A floating pane over the current window for a quick command. It stays alive when closed, so you return to the same shell. `prefix + P` opens its menu |
+| tmux-resurrect | `prefix + Ctrl-s` / `Ctrl-r` | Saves all sessions, windows and panes to disk, or restores them |
+| tmux-continuum | automatic | Saves every 15 minutes and restores after a reboot or when tmux starts |
+
+**The prefix.** tmux waits for a prefix key before every command. Here it is
+`Ctrl-b`: press Ctrl-b, release it, then press the next key.
+
+| Keys | Action |
+|---|---|
+| `prefix + \|` | Split: new pane on the right |
+| `prefix + -` | Split: new pane below |
+| `prefix + h j k l` | Move to the pane left, down, up, right |
+| `prefix + H J K L` (repeat) | Make the pane bigger or smaller |
+| `prefix + c` | New window, in the same folder |
+| `prefix + Left` / `prefix + Right` | Previous / next window |
+| `prefix + z` | Zoom: one pane fills the window, again to go back |
+| `prefix + [` then `v`, `y` | Scroll and copy: `v` starts selecting, `y` copies to the clipboard of your computer |
+| `prefix + d` | Detach: leave tmux, everything keeps running |
+| `tm` or `tmux attach` | Come back |
+| `prefix + r` | Reload the configuration after editing it |
+| `prefix + x` | Close a pane (tmux asks for confirmation) |
+
+To select text with Tabby itself instead of tmux, hold **Shift** while
+dragging with the mouse.
+
+**Start automatically over SSH (optional).** Edit
+`zsh/.config/zsh/tools/tmux.zsh` and remove the `#` in front of the line that
+starts with `if [[ -n "$SSH_CONNECTION"`. From then on, every SSH login lands
+directly in the session `main`.
+
+Where to change things:
+
+| To change | Edit in `tmux/.config/tmux/tmux.conf` |
+|---|---|
+| The prefix key | the two lines after "Prefix key" |
+| Keys for splits and panes | the "Key bindings" block |
+| The status line | the "Status line" block |
+| Which plugins load, and their keys | the "Plugins" block |
