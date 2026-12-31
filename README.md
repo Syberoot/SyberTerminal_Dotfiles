@@ -1,8 +1,8 @@
 # SyberTerminal_Dotfiles
 
 Terminal setup for a remote-ready network / DevOps workstation (Ubuntu, also
-works on WSL and other Linux distributions), backed up on GitHub and restored
-with GNU Stow.
+works on WSL, Debian, Fedora, Arch and openSUSE), backed up on GitHub and
+restored with GNU Stow and one script.
 
 The inspiration is the terminal setup shown by [omerxx](https://github.com/omerxx/dotfiles)
 on YouTube, ported to Linux and adjusted for network engineering and DevOps work.
@@ -13,10 +13,52 @@ on YouTube, ported to Linux and adjusted for network engineering and DevOps work
 
 One GitHub repository holds every configuration file ("dotfile") of every tool.
 From it, any new machine (a cloud server, a WSL instance, a rebuilt laptop) can
-be set up to the same state with one script.
+be set up to the same state with one script: `./install.sh`.
 
 Each tool is added in its own step: install it, add its files to the repo, link
-them, commit, push. At the end, `install.sh` repeats all the recorded steps.
+them, commit, push. Every step also updates `install.sh` and this README.
+
+## Set up a new machine
+
+```bash
+git clone git@github.com:Syberoot/SyberTerminal_Dotfiles.git ~/SyberTerminal_Dotfiles
+cd ~/SyberTerminal_Dotfiles
+./install.sh
+```
+
+`install.sh` does three things: it installs the programs listed at the top of
+the script, it links every package with Stow, and it asks whether zsh should
+become the default shell. It detects the package manager (`apt`, `dnf`,
+`pacman`, `zypper`) and it is safe to run again at any time.
+
+| Option | Meaning |
+|---|---|
+| `./install.sh --no-packages` | Only link the dotfiles (programs already installed) |
+| `./install.sh --no-chsh` | Do not change the default shell |
+
+---
+
+## File map: where every setting lives
+
+| File | What it does |
+|---|---|
+| `install.sh` | Installs the programs, links the packages, sets the default shell |
+| `zsh/.zshrc` | The entry point. zsh reads it at start; it loads everything in `~/.config/zsh/` |
+| `zsh/.zsh_plugins.txt` | The list of zsh plugins (read by antidote, the plugin manager) |
+| `zsh/.config/zsh/00-env.zsh` | Environment: PATH, editor, language, XDG folders |
+| `zsh/.config/zsh/10-options.zsh` | History, completion behaviour (including hidden folders for `cd`), shell options |
+| `zsh/.config/zsh/20-aliases.zsh` | Aliases: `ls`, `ll`, `la`, `lt` (eza), `dot`, `dotst`, `reload` |
+| `zsh/.config/zsh/30-keybinds.zsh` | Extra keys: Home, End, Delete, Ctrl-Left/Right |
+| `zsh/.config/zsh/40-plugins.zsh` | Plugin settings and loading, the `cd` Tab menu preview, Tab right after `cd`, Up/Down history search |
+| `zsh/.config/zsh/tools/fzf.zsh` | fzf keys: Alt-R history, Ctrl-T file, Alt-C folder. Also the final Tab binding |
+| `zsh/.config/zsh/tools/starship.zsh` | Starts the starship prompt |
+| `starship/.config/starship.toml` | The look of the prompt |
+
+A new tool that only needs a line in the shell gets its own file in
+`zsh/.config/zsh/tools/`. A tool with its own configuration gets its own
+package folder (like `starship/`).
+
+---
 
 ## How this repo works
 
@@ -26,18 +68,18 @@ mirror their location under your home directory:
 ```
 SyberTerminal_Dotfiles/
 ├── README.md
+├── install.sh
 ├── .gitignore
-└── zsh/                          <- package "zsh"
-    ├── .zshrc                    ->  ~/.zshrc
-    ├── .zsh_plugins.txt          ->  ~/.zsh_plugins.txt
-    └── .config/zsh/              ->  ~/.config/zsh/
-        ├── 00-env.zsh
-        ├── 10-options.zsh
-        ├── 20-aliases.zsh
-        ├── 30-keybinds.zsh
-        ├── 40-plugins.zsh
-        └── tools/                <- one shell-integration file per CLI tool
-            └── fzf.zsh
+├── zsh/                          <- package "zsh"
+│   ├── .zshrc                    ->  ~/.zshrc
+│   ├── .zsh_plugins.txt          ->  ~/.zsh_plugins.txt
+│   └── .config/zsh/              ->  ~/.config/zsh/
+│       ├── 00-env.zsh ... 40-plugins.zsh
+│       └── tools/
+│           ├── fzf.zsh
+│           └── starship.zsh
+└── starship/                     <- package "starship"
+    └── .config/starship.toml -> ~/.config/starship.toml
 ```
 
 **GNU Stow** creates the links. Running `stow zsh` inside the repo makes
@@ -64,17 +106,18 @@ Why links instead of copies:
 See the links yourself:
 
 ```bash
-ls -l ~/.zshrc ~/.zsh_plugins.txt ~/.config/zsh
+ls -l ~/.zshrc ~/.zsh_plugins.txt ~/.config/zsh ~/.config/starship
 readlink ~/.zshrc
 ```
 
 ### Adding a tool (the workflow for every step)
 
-1. Install the program (for example `sudo apt install fzf`).
+1. Install the program (for example `sudo apt install starship`).
 2. Create a package folder for it, or add a file to `zsh/.config/zsh/tools/`
    when the tool only needs a line in the shell.
 3. Link it: `stow <package>` and check the shell still starts cleanly.
-4. Commit and push, with one commit per tool.
+4. Add the program and the package to the two lists in `install.sh`.
+5. Commit and push, with one commit per tool.
 
 ### Portability rules
 
@@ -86,8 +129,8 @@ readlink ~/.zshrc
   The aliases for those steps handle both names.
 - Fonts and colours are rendered by the terminal program on your computer
   (Tabby), so the server needs no fonts or desktop.
-- `install.sh` (last step) will detect the package manager (`apt`, `dnf`,
-  `pacman`) and use the right command for each distribution.
+- `install.sh` detects the package manager and uses the right command for each
+  distribution.
 
 ---
 
@@ -97,9 +140,9 @@ readlink ~/.zshrc
 |---|---|---|---|
 | done (step 1) | zsh + antidote plugins | shell | `zsh/` |
 | done (step 2) | fzf | fuzzy finder, powers the Tab menu and search keys | `zsh/.config/zsh/tools/fzf.zsh` |
-| done (step 2) | eza | file listing (`ls` with tree view) | aliases in `20-aliases.zsh` |
-| next | starship | prompt | `~/.config/starship/starship.toml` |
-| planned | tmux + TPM (tmux-sessionx, tmux-floax) | terminal multiplexer | `~/.config/tmux/` |
+| done (step 2) | eza | file listing (`ls` with tree view and column names) | aliases in `20-aliases.zsh` |
+| done (step 3) | starship | prompt | `starship/.config/starship.toml` |
+| next | tmux + TPM (tmux-sessionx, tmux-floax) | terminal multiplexer | `~/.config/tmux/` |
 | planned | lazygit, gh, git-delta | git tools | `~/.config/lazygit/`, `~/.gitconfig` |
 | planned | neovim + LazyVim | editor | `~/.config/nvim/` |
 | planned | zoxide, atuin | smart `cd`, history search | shell integration + `~/.config/atuin/` |
@@ -131,17 +174,6 @@ Plugins, loaded in this order (see `zsh/.zsh_plugins.txt`):
 Plugin manager: [antidote](https://antidote.sh). It is downloaded automatically on
 the first shell start; the plugin list is `~/.zsh_plugins.txt`.
 
-Install on a new machine:
-
-```bash
-sudo apt update && sudo apt install -y zsh git stow
-chsh -s "$(command -v zsh)"        # make zsh the default login shell
-
-cd ~/SyberTerminal_Dotfiles
-stow zsh                           # link ~/.zshrc and ~/.config/zsh
-exec zsh                           # first start downloads antidote + plugins
-```
-
 Useful keys and commands:
 
 | Keys / command | Action |
@@ -164,25 +196,48 @@ Useful keys and commands:
 sudo apt install -y fzf eza
 ```
 
-Put the step 2 files into the repo (they overwrite the step 1 versions of
-`10-options.zsh`, `20-aliases.zsh` and `40-plugins.zsh`, and add `tools/fzf.zsh`),
-then:
+What you get:
+
+- **`ls` shows a tree.** Two levels deep, hidden files included, with the
+  permission, owner, size and date columns and a header row naming each column.
+  `ll` is one level with columns, `la` one level without columns, `lt` shows
+  only folders, three levels deep. To go back to the plain `ls`, run `command ls`.
+- **Tab opens a menu.** Type `cd` and press Tab (with or without a space): a
+  list of folders opens, hidden folders included, with a preview of the
+  highlighted folder on the right. `Tab` moves down, `Shift-Tab` moves up,
+  `Enter` chooses, `Esc` closes, typing filters the list.
+- **Search keys from fzf:** `Alt-R` searches your command history (not Ctrl-R,
+  because Tabby uses Ctrl-R to reconnect), `Ctrl-T` inserts a file name,
+  `Alt-C` changes into a folder.
+
+Where to change things:
+
+| To change | Edit |
+|---|---|
+| The columns or depth of `ls` | the aliases in `zsh/.config/zsh/20-aliases.zsh` |
+| The folder preview of the Tab menu | the `fzf-preview` line in `40-plugins.zsh` |
+| The history search key | the two `bindkey` lines with `\er` in `tools/fzf.zsh` |
+| Whether `cd` lists hidden folders | the `_cd_with_hidden` block in `10-options.zsh` |
+
+---
+
+## Step 3 - starship (the prompt)
+
+```bash
+sudo apt install -y starship
+```
+
+The prompt is configured by `starship/.config/starship.toml`. If you
+have your own preset, replace that file with it, then:
 
 ```bash
 cd ~/SyberTerminal_Dotfiles
-stow zsh                           # safe to repeat
+stow starship
 exec zsh
 ```
 
-What changed:
-
-- **`ls` now shows a tree.** Two levels deep, hidden files included, with the
-  permission, owner, size and date columns. `ll` is one level with columns,
-  `la` one level without columns, `lt` shows only folders, three levels deep.
-- **Tab opens a menu.** Type `cd ` and press Tab: a list of folders opens with
-  a preview of the highlighted folder on the right. `Tab` moves down,
-  `Shift-Tab` moves up, `Enter` chooses, `Esc` closes. Typing filters the list.
-- **New search keys from fzf:** `Ctrl-R` searches your command history,
-  `Ctrl-T` inserts a file name, `Alt-C` changes into a folder.
-
-To go back to a plain `ls`, run `command ls`.
+The default file in this repo shows `user@hostname`, the current folder (up to
+four levels), the git branch and status, the duration of commands that took
+longer than two seconds, and a green arrow that turns red when the last
+command failed. All options: [starship.rs/config](https://starship.rs/config/).
+Run `starship config` to see the configuration starship actually loaded.

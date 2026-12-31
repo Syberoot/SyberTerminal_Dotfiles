@@ -37,6 +37,15 @@ zstyle ':completion:*' menu no
 zstyle ':completion:*' use-cache on
 zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcache"
 
+# Hidden folders (names starting with a dot) in `cd` and `pushd` completion.
+# zsh hides them by default. This wrapper turns on "match dot-files" only while
+# that completion runs, so nothing else changes (`rm *` still skips them).
+_cd_with_hidden() {
+  setopt localoptions globdots
+  _cd "$@"
+}
+compdef _cd_with_hidden cd pushd
+
 # --- Shell behaviour ---------------------------------------------------------
 setopt AUTO_CD                  # typing a folder name enters it
 setopt INTERACTIVE_COMMENTS     # allow comments in the interactive shell

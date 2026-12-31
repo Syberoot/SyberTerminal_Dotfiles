@@ -6,11 +6,18 @@
 # run yet), the plain ls aliases are used instead, so the shell always starts.
 if (( $+commands[eza] )); then
   # Default: tree, 2 levels deep, hidden files included, with the permission,
-  # owner, size and date columns. Icons need a Nerd Font in the terminal
-  # program on your computer (Tabby), not on the server.
+  # owner, size and date columns and a header row naming each column.
+  # Icons need a Nerd Font in the terminal program on your computer (Tabby),
+  # not on the server.
   # Add --ignore-glob='.git' to hide the .git folder contents.
-  alias ls='eza --all --long --tree --level=2 --icons --git --group-directories-first'
-  alias ll='eza --all --long --icons --git --group-directories-first'  # one level
+  # `ls` is a function, not an alias, so that habits like `ls -la` keep working:
+  # the flags that are already built in are dropped before eza runs.
+  ls() {
+    setopt localoptions extendedglob
+    local -a extra=(${@:#(-a|-l|-la|-al|-h|--all|--long|--header)})
+    eza --all --long --tree --level=2 --header --icons --git --group-directories-first "${extra[@]}"
+  }
+  alias ll='eza --all --long --header --icons --git --group-directories-first'  # one level
   alias la='eza --all --icons --group-directories-first'               # one level, no columns
   alias lt='eza --tree --level=3 --only-dirs --icons'                  # folders only, 3 levels
 else
