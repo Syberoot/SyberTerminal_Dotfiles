@@ -3,7 +3,8 @@
 #  SyberTerminal_Dotfiles - installer
 #
 #  Sets up a new Linux machine (Ubuntu, Debian, Fedora, Arch, openSUSE, WSL):
-#    1. installs the programs the dotfiles need,
+#    1. installs the programs the dotfiles need (package manager, or the
+#       official installer for mise and superfile),
 #    2. links every package in this repository into your home folder (stow),
 #    3. downloads the tmux plugins (TPM),
 #    4. prepares your private git settings (~/.gitconfig.local),
@@ -59,6 +60,12 @@ PROGRAMS=(
   "batcat:bat"              # step 7: cat with colours (called "batcat" on Ubuntu/Debian)
 )
 
+# Programs that are not in every package manager and are installed by their
+# own official installer script. They land in ~/.local/bin.
+SCRIPT_INSTALLS=(
+  "mise:mise|https://mise.run"     # mise then installs node and superfile (see mise config)
+)
+
 # --- Packages (top-level folders in this repo) to link ----------------------
 PACKAGES=(
   "zsh"                     # steps 1-2
@@ -69,6 +76,8 @@ PACKAGES=(
   "nvim"                    # step 6: ~/.config/nvim (LazyVim)
   "atuin"                   # step 7: ~/.config/atuin/config.toml
   "bat"                     # step 7: ~/.config/bat/config
+  "superfile"               # step 8: ~/.config/superfile/config.toml
+  "mise"                    # step 8: ~/.config/mise/config.toml
 )
 
 # --- Helpers ------------------------------------------------------------------
@@ -136,6 +145,26 @@ else
       log "installed $pkg"
     else
       warn "could not install $pkg - install it by hand before using $cmd"
+    fi
+  done
+fi
+
+# Programs with their own installer (bash, to be safe on every distribution)
+if [ "${NO_PACKAGES:-0}" = 1 ]; then
+  log "skipping program installation (--no-packages)"
+else
+  for entry in "${SCRIPT_INSTALLS[@]}"; do
+    cmd="${entry%%:*}"
+    url="${entry#*:|}"
+    if command -v "$cmd" >/dev/null 2>&1; then
+      log "have     $cmd"
+      continue
+    fi
+    log "installing $cmd with its official installer"
+    if bash -c "$(curl -fsSL "$url")" >/dev/null 2>&1; then
+      log "installed $cmd"
+    else
+      warn "could not install $cmd. Run this by hand:  curl -fsSL $url | bash"
     fi
   done
 fi

@@ -1,0 +1,9 @@
+# superfile settings (installed in step 8). Start it with `spf`.
+# All options: https://superfile.dev/configure/superfile-config/
+
+editor = ""                       # the program from $EDITOR (Neovim)
+auto_check_update = false         # no network request at every start
+default_open_file_preview = true  # show the content of the highlighted file
+default_directory = "."           # start in the current folder
+default_sort_type = 0             # 0 name, 1 size, 2 date, 3 type, 4 natural (file2 before file10)
+# cd_on_quit = true               # optional: the shell follows when you quit with Q

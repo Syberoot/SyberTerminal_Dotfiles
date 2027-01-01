@@ -1,0 +1,11 @@
+# mise: versions of development tools (installed in step 8).
+# Every machine with this file gets the same versions.
+# All options: https://mise.jdx.dev/configuration.html
+
+[tools]
+node = "lts"        # Node.js: needed by some language servers in Neovim
+superfile = "1.6"    # the file manager (the program is called spf)
+
+# To add more, for example Python (needs: sudo apt install build-essential libssl-dev zlib1g-dev ...)
+#   mise use -g python@3.12
+# See the tools:   mise ls-remote | grep python

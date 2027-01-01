@@ -55,6 +55,9 @@ become the default shell. It detects the package manager (`apt`, `dnf`,
 | `zsh/.config/zsh/tools/atuin.zsh` | Loads atuin (history database) |
 | `atuin/.config/atuin/config.toml` | atuin settings |
 | `bat/.config/bat/config` | bat settings (the coloured `cat`) |
+| `zsh/.config/zsh/tools/mise.zsh` | Puts the tools installed by mise on the PATH |
+| `mise/.config/mise/config.toml` | Which tool versions mise installs (Node.js, superfile) |
+| `superfile/.config/superfile/config.toml` | superfile settings |
 | `zsh/.config/zsh/tools/starship.zsh` | Starts the starship prompt |
 | `tmux/.config/tmux/tmux.conf` | tmux: keys, status line, plugins (sessionx, floax, resurrect, continuum) |
 | `zsh/.config/zsh/tools/tmux.zsh` | Starts tmux automatically on every login, shortcuts `tm` and `tl` |
@@ -172,8 +175,7 @@ readlink ~/.zshrc
 | done (step 5) | git, lazygit, gh, git-delta | git settings, menu-driven git, GitHub CLI, coloured diffs | `git/`, `lazygit/` |
 | done (step 6) | neovim + LazyVim, ripgrep, fd-find, gcc | editor | `nvim/.config/nvim/` |
 | done (step 7) | zoxide, atuin, bat | smart `cd`, history search, coloured `cat` | `atuin/`, `bat/`, files in `tools/` |
-| planned | mise | runtime versions, env vars, tasks | `~/.config/mise/` |
-| planned | superfile | file manager | `~/.config/superfile/` |
+| done (step 8) | superfile, mise (Node.js) | file manager; tool versions | `superfile/`, `mise/` |
 | planned | workmux | git worktrees + tmux windows for agents | shell completion |
 | planned | network tools (roadmap step 1) | htop, btop, mtr, tcpdump, traceroute, dig, jq | no config needed |
 | optional | tabby | terminal emulator on your computer | `~/.config/tabby/config.yaml` |
@@ -312,10 +314,12 @@ plugins listed in `tmux.conf` into `~/.local/share/tmux/plugins`. Inside tmux,
 | `prefix + r` | Reload the configuration after editing it |
 | `prefix + x` | Close a pane (tmux asks for confirmation) |
 
-The mouse is switched off in tmux, so it behaves as always in Tabby: select
-to copy, right-click for the context menu. To let tmux use the mouse
-(click on panes, scroll with the wheel), change `mouse off` to `mouse on`
-in `tmux.conf`. Then hold Shift to select or right-click in Tabby.
+The mouse is on in tmux: the wheel scrolls back through the history, a click
+selects a pane, and dragging selects text. A right-click pastes the last
+selection. Tabby's own context menu opens with Shift and right-click
+(together). To give the mouse back to Tabby completely, change `mouse on` to
+`mouse off` in `tmux.conf`; the wheel then sends Up and Down keys to the shell
+instead of scrolling.
 
 **tmux starts automatically.** Every login lands directly in the session
 `main`, also after a reboot or a lost connection. To get a shell without tmux,
@@ -429,3 +433,25 @@ Ubuntu calls the programs `batcat` and `fdfind`. `install.sh` links them in
 | atuin | `atuin/.config/atuin/config.toml` |
 | bat | `bat/.config/bat/config` |
 | History search key | `zsh/.config/zsh/tools/fzf.zsh` (the lines with `\er`) |
+
+---
+
+## Step 8 - superfile and mise
+
+```bash
+./install.sh --no-chsh     # installs mise with its official installer, links the packages,
+                           # then run once:  mise install
+```
+
+| Tool | What it is | How you use it |
+|---|---|---|
+| superfile | A file manager for the terminal with a preview | `spf`. Press `?` inside for every key |
+| mise | Installs and manages versions of development tools | `mise install` installs what `mise/.config/mise/config.toml` lists |
+
+The mise config lists Node.js (needed by some language servers in Neovim) and
+superfile itself. To add a tool: `mise use -g name@version`. It is then
+written into the config file and installed on every machine.
+
+More tools come with the later roadmap steps, for example Python in step 2:
+`mise use -g python@3.12`. Building Python needs
+`sudo apt install build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev`.
