@@ -1,0 +1,26 @@
+# Files git ignores in every repository on this machine (the "global gitignore").
+# Project-specific ignores belong in the project's own .gitignore.
+
+# Editors
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Python (roadmap step 2)
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets: never commit these anywhere
+.env
+*.pem
+*.key
+
+# Operating system
+.DS_Store
+Thumbs.db

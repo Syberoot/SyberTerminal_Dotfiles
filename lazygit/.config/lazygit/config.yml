@@ -1,0 +1,18 @@
+# lazygit settings (installed in step 5).
+# Start it with `lg` inside a repository. Press ? inside lazygit for every key.
+# All options: https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md
+
+gui:
+  screenMode: normal        # show the side panels at full width
+  showRandomTip: false
+  showFileTree: true        # files grouped by folder
+
+git:
+  autoRefresh: true         # pick up changes made outside lazygit
+  fetchAll: true            # fetch all remotes
+
+# git-delta inside lazygit: remove the # from the next two lines after step 5
+#   (git-delta must be installed).
+#   paging:
+#     colorArg: always
+#     pager: delta --dark --paging=never

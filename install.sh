@@ -6,7 +6,9 @@
 #    1. installs the programs the dotfiles need,
 #    2. links every package in this repository into your home folder (stow),
 #    3. downloads the tmux plugins (TPM),
-#    4. optionally makes zsh your default shell.
+#    4. prepares your private git settings (~/.gitconfig.local),
+#    5. links the commands with other names on Ubuntu (fd, ...),
+#    6. optionally makes zsh your default shell.
 #
 #  Usage:
 #    ./install.sh                 do everything
@@ -45,6 +47,13 @@ PROGRAMS=(
   "eza:eza"
   "starship:starship"       # step 3
   "tmux:tmux"               # step 4
+  "lazygit:lazygit"         # step 5
+  "gh:gh"                   # step 5 (GitHub CLI)
+  "delta:git-delta"         # step 5 (package name is "delta" on Arch: see pkg_name)
+  "nvim:neovim"             # step 6 (needs 0.11.2 or newer)
+  "rg:ripgrep"              # step 6: search in files (used by LazyVim)
+  "fdfind:fd-find"          # step 6: find files (called "fd" everywhere except Ubuntu/Debian)
+  "cc:gcc"                  # step 6: a C compiler is needed by nvim-treesitter
 )
 
 # --- Packages (top-level folders in this repo) to link ----------------------
@@ -52,6 +61,9 @@ PACKAGES=(
   "zsh"                     # steps 1-2
   "starship"                # step 3
   "tmux"                    # step 4
+  "git"                     # step 5: ~/.gitconfig and ~/.config/git/ignore
+  "lazygit"                 # step 5
+  "nvim"                    # step 6: ~/.config/nvim (LazyVim)
 )
 
 # --- Helpers ------------------------------------------------------------------
@@ -79,6 +91,13 @@ if [ -r /etc/os-release ]; then
     *suse*) PKG="zypper" ;;
   esac
 fi
+
+pkg_name() {              # a few packages have another name on one distribution
+  case "$1:$PKG" in
+    git-delta:pacman) echo delta ;;
+    *)               echo "$1" ;;
+  esac
+}
 
 pkg_install() {           # pkg_install <package>
   case "$PKG" in
@@ -108,7 +127,7 @@ else
       log "have     $cmd"
       continue
     fi
-    if pkg_install "$pkg"; then
+    if pkg_install "$(pkg_name "$pkg")"; then
       log "installed $pkg"
     else
       warn "could not install $pkg - install it by hand before using $cmd"
@@ -141,7 +160,31 @@ if command -v tmux >/dev/null 2>&1 && [ -f "$HOME/.config/tmux/tmux.conf" ]; the
   fi
 fi
 
-# --- 4. Default shell ----------------------------------------------------------
+# --- 4. Private git settings ---------------------------------------------------
+# Name and email belong in ~/.gitconfig.local, not in the public repository.
+if [ ! -f "$HOME/.gitconfig.local" ]; then
+  cat > "$HOME/.gitconfig.local" <<'LOCAL'
+# Private git settings for this machine. Fill in your name and email, then
+# remove the # at the start of the three lines. Until then, git refuses to
+# commit, which is safer than committing with a wrong name.
+# [user]
+#     name = Your Name
+#     email = you@example.com
+LOCAL
+  log "created ~/.gitconfig.local - fill in your name and email"
+fi
+
+# --- 5. Ubuntu names some commands differently ---------------------------------
+# Ubuntu and Debian install the file finder as "fdfind". LazyVim and most
+# tools look for "fd". A link in ~/.local/bin fixes this without renaming
+# the system file. (The same is done for "batcat" in the bat step.)
+if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
+  mkdir -p "$HOME/.local/bin"
+  ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
+  log "linked fd -> fdfind in ~/.local/bin"
+fi
+
+# --- 6. Default shell ----------------------------------------------------------
 ZSH_BIN="$(command -v zsh || true)"
 if [ -z "$ZSH_BIN" ]; then
   warn "zsh is not installed yet"

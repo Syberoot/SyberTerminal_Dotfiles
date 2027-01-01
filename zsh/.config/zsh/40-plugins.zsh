@@ -63,6 +63,9 @@ bindkey '^[[B' history-substring-search-down
 bindkey -M vicmd 'k' history-substring-search-up
 bindkey -M vicmd 'j' history-substring-search-down
 
+# Normal mode: vv opens the current command line in your editor ($EDITOR).
+zvm_bindkey vicmd 'vv' zvm_vi_edit_command_line
+
 # Tab right after a lone "cd" behaves like "cd ". Without this, zsh completes
 # the word "cd" itself (the builtin command and the CDPATH variables).
 _tab_smart_cd() {

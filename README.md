@@ -42,7 +42,7 @@ become the default shell. It detects the package manager (`apt`, `dnf`,
 
 | File | What it does |
 |---|---|
-| `install.sh` | Installs the programs, links the packages, downloads the tmux plugins, sets the default shell |
+| `install.sh` | Installs the programs, links the packages, downloads the tmux plugins, creates the private git settings, sets the default shell |
 | `zsh/.zshrc` | The entry point. zsh reads it at start; it loads everything in `~/.config/zsh/` |
 | `zsh/.zsh_plugins.txt` | The list of zsh plugins (read by antidote, the plugin manager) |
 | `zsh/.config/zsh/00-env.zsh` | Environment: PATH, editor, language, XDG folders |
@@ -53,7 +53,13 @@ become the default shell. It detects the package manager (`apt`, `dnf`,
 | `zsh/.config/zsh/tools/fzf.zsh` | fzf keys: Alt-R history, Ctrl-T file, Alt-C folder. Also the final Tab binding |
 | `zsh/.config/zsh/tools/starship.zsh` | Starts the starship prompt |
 | `tmux/.config/tmux/tmux.conf` | tmux: keys, status line, plugins (sessionx, floax, resurrect, continuum) |
-| `zsh/.config/zsh/tools/tmux.zsh` | Shortcuts for tmux (`tm`, `tl`) and the optional automatic start over SSH |
+| `zsh/.config/zsh/tools/tmux.zsh` | Starts tmux automatically on every login, shortcuts `tm` and `tl` |
+| `zsh/.config/zsh/tools/git.zsh` | Turns on git-delta when it is installed, shortcut `lg` for lazygit |
+| `zsh/.config/zsh/tools/nvim.zsh` | Makes `v` and `vim` open Neovim |
+| `nvim/.config/nvim/` | Neovim with LazyVim: `init.lua`, `lua/config/*.lua`, your plugins in `lua/plugins/`, `lazy-lock.json` pins the plugin versions |
+| `git/.gitconfig` | git settings and shortcuts. Links to `~/.gitconfig`. Your name and email stay in `~/.gitconfig.local`, which is never in the repo |
+| `git/.config/git/ignore` | Files git ignores in every repository |
+| `lazygit/.config/lazygit/config.yml` | lazygit settings |
 | `starship/.config/starship.toml` | The look of the prompt |
 
 A new tool that only needs a line in the shell gets its own file in
@@ -80,12 +86,20 @@ SyberTerminal_Dotfiles/
 │       └── tools/
 │           ├── fzf.zsh
 │           ├── starship.zsh
-│           └── tmux.zsh
+│           ├── tmux.zsh
+│           └── git.zsh
 ├── starship/                     <- package "starship"
 │   └── .config/starship.toml -> ~/.config/starship.toml
-└── tmux/                         <- package "tmux"
-    └── .config/tmux/tmux.conf -> ~/.config/tmux/tmux.conf
+├── tmux/                         <- package "tmux"
+│   └── .config/tmux/tmux.conf -> ~/.config/tmux/tmux.conf
+├── git/                          <- package "git"
+│   ├── .gitconfig             -> ~/.gitconfig
+│   └── .config/git/ignore     -> ~/.config/git/ignore
+└── lazygit/                      <- package "lazygit"
+    └── .config/lazygit/config.yml -> ~/.config/lazygit/config.yml
 ```
+
+Cheat sheets for every step: [Syberoot/CheatSheets](https://github.com/Syberoot/CheatSheets)
 
 Not in the repository (downloaded again on each machine): the zsh plugins in
 `~/.cache/antidote` and the tmux plugins in `~/.local/share/tmux/plugins`.
@@ -151,14 +165,13 @@ readlink ~/.zshrc
 | done (step 2) | eza | file listing (`ls` with tree view and column names) | aliases in `20-aliases.zsh` |
 | done (step 3) | starship | prompt | `starship/.config/starship.toml` |
 | done (step 4) | tmux + TPM (tmux-sessionx, tmux-floax, resurrect, continuum) | terminal multiplexer | `tmux/.config/tmux/tmux.conf` |
-| next | lazygit, gh, git-delta | git tools | `~/.config/lazygit/`, `~/.gitconfig` |
-| planned | neovim + LazyVim | editor | `~/.config/nvim/` |
+| done (step 5) | git, lazygit, gh, git-delta | git settings, menu-driven git, GitHub CLI, coloured diffs | `git/`, `lazygit/` |
+| done (step 6) | neovim + LazyVim, ripgrep, fd-find, gcc | editor | `nvim/.config/nvim/` |
 | planned | zoxide, atuin | smart `cd`, history search | shell integration + `~/.config/atuin/` |
-| planned | bat, fd-find, ripgrep | modern core utilities | aliases + `~/.config/bat/` |
+| planned | bat | modern core utilities | aliases + `~/.config/bat/` |
 | planned | mise | runtime versions, env vars, tasks | `~/.config/mise/` |
 | planned | superfile | file manager | `~/.config/superfile/` |
 | planned | workmux | git worktrees + tmux windows for agents | shell completion |
-| planned | git settings | name, aliases, delta | `~/.gitconfig` |
 | planned | network tools (roadmap step 1) | htop, btop, mtr, tcpdump, traceroute, dig, jq | no config needed |
 | optional | tabby | terminal emulator on your computer | `~/.config/tabby/config.yaml` |
 
@@ -235,8 +248,8 @@ Where to change things:
 sudo apt install -y starship
 ```
 
-The prompt is configured by `starship/.config/starship.toml`. If you
-have your own preset, replace that file with it, then:
+The prompt is configured by `starship/.config/starship.toml`. This file is
+now your own preset, so nothing needs to be replaced by hand any more.
 
 ```bash
 cd ~/SyberTerminal_Dotfiles
@@ -244,11 +257,12 @@ stow starship
 exec zsh
 ```
 
-The default file in this repo shows `user@hostname`, the current folder (up to
-four levels), the git branch and status, the duration of commands that took
-longer than two seconds, and a green arrow that turns red when the last
-command failed. All options: [starship.rs/config](https://starship.rs/config/).
-Run `starship config` to see the configuration starship actually loaded.
+The preset shows, on one line: the system icon, the user name, the current
+folder, the git branch and its status, the versions of the languages used in
+the folder (Python, Go, Terraform, Docker, ...), the server name when
+connected over SSH, the duration of slow commands, memory use and the time.
+The second line is the prompt `❯`, which turns red when the last command
+failed. All options: [starship.rs/config](https://starship.rs/config/).
 
 ---
 
@@ -271,7 +285,7 @@ plugins listed in `tmux.conf` into `~/.local/share/tmux/plugins`. Inside tmux,
 
 | Plugin | Opened with | What it does |
 |---|---|---|
-| tmux-sessionx | `prefix + o` | Lists your sessions in a fuzzy-searchable window with a preview. Type to search, Enter to open, Ctrl-n for a new session |
+| tmux-sessionx | `prefix + o` | Lists your sessions in a fuzzy-searchable window with a preview. Type to search, Enter to open. Type a new name and press Enter to create a session. Ctrl-n and Ctrl-p move in the list, Ctrl-w lists windows, Esc closes |
 | tmux-floax | `prefix + p` | A floating pane over the current window for a quick command. It stays alive when closed, so you return to the same shell. `prefix + P` opens its menu |
 | tmux-resurrect | `prefix + Ctrl-s` / `Ctrl-r` | Saves all sessions, windows and panes to disk, or restores them |
 | tmux-continuum | automatic | Saves every 15 minutes and restores after a reboot or when tmux starts |
@@ -290,17 +304,17 @@ plugins listed in `tmux.conf` into `~/.local/share/tmux/plugins`. Inside tmux,
 | `prefix + z` | Zoom: one pane fills the window, again to go back |
 | `prefix + [` then `v`, `y` | Scroll and copy: `v` starts selecting, `y` copies to the clipboard of your computer |
 | `prefix + d` | Detach: leave tmux, everything keeps running |
-| `tm` or `tmux attach` | Come back |
+| `tm` | In a shell without tmux: open the session `main` |
 | `prefix + r` | Reload the configuration after editing it |
 | `prefix + x` | Close a pane (tmux asks for confirmation) |
 
 To select text with Tabby itself instead of tmux, hold **Shift** while
 dragging with the mouse.
 
-**Start automatically over SSH (optional).** Edit
-`zsh/.config/zsh/tools/tmux.zsh` and remove the `#` in front of the line that
-starts with `if [[ -n "$SSH_CONNECTION"`. From then on, every SSH login lands
-directly in the session `main`.
+**tmux starts automatically.** Every login lands directly in the session
+`main`, also after a reboot or a lost connection. To get a shell without tmux,
+log in with `NO_TMUX=1` set (`NO_TMUX=1 ssh server`) or run `NO_TMUX=1 zsh`.
+The setting is in `zsh/.config/zsh/tools/tmux.zsh`.
 
 Where to change things:
 
@@ -310,3 +324,78 @@ Where to change things:
 | Keys for splits and panes | the "Key bindings" block |
 | The status line | the "Status line" block |
 | Which plugins load, and their keys | the "Plugins" block |
+
+---
+
+## Step 5 - git, lazygit, gh and git-delta
+
+```bash
+sudo apt install -y lazygit gh git-delta
+./install.sh --no-packages --no-chsh   # links the packages and creates ~/.gitconfig.local
+exec zsh
+```
+
+Then open `~/.gitconfig.local` once and fill in your name and email. Until you
+do, git refuses to commit, so no commit gets a wrong author.
+
+| Tool | What it is | How you use it |
+|---|---|---|
+| git settings | `git/.gitconfig` (public) and `~/.gitconfig.local` (private) | Shortcuts like `git st`, safer `git pull`, Linux line endings |
+| lazygit | Menu-driven git for the terminal | Type `lg` inside a repository. `?` shows every key |
+| gh | The GitHub command-line tool | `gh auth login` once, then `gh pr create`, `gh issue list`, ... |
+| git-delta | Coloured diffs with line numbers | Automatic in `git log`, `git show`, `git diff` |
+
+The dotfiles workflow from now on:
+
+```bash
+dot            # go to the repository (alias)
+git st         # what changed
+git add -A     # stage everything
+git cm "msg"   # commit
+git push       # upload (creates the branch on GitHub if it is new)
+```
+
+---
+
+## Step 6 - Neovim with LazyVim
+
+```bash
+sudo apt install -y neovim ripgrep fd-find gcc
+./install.sh --no-packages --no-chsh   # links the package and links fd to fdfind
+```
+
+**Neovim** is the editor (a modern Vim). **LazyVim** is a configuration for it
+that turns it into an editor with completion, syntax colours, file search, git
+integration and a file tree, without setting all of that up yourself.
+**lazy.nvim** is the plugin manager inside Neovim; it downloads the plugins
+into `~/.local/share/nvim`.
+
+The first start downloads the plugins and compiles the syntax parsers; that
+takes a minute. Open a file with `nvim file`, or `v file`, or `vim file`.
+
+| Do this | How |
+|---|---|
+| Find a file by name | `Space Space`, type part of the name, `Enter` |
+| Search for text in all files | `Space /` |
+| Open the file tree | `Space e` |
+| Open lazygit | `Space g g` |
+| Save | `Ctrl-s` (or `:w`) |
+| Quit | `:q` (or `Space q q` for all) |
+| Install or update plugins | `:Lazy` |
+| Add language support (Python, YAML, ...) | `:LazyExtras`, move with `j` `k`, choose with `x` |
+| Update LazyVim itself | `:Lazy sync` |
+| Check that everything works | `:checkhealth` |
+
+The full key list is in the [Neovim cheat sheet](https://github.com/Syberoot/CheatSheets).
+
+| File | Purpose |
+|---|---|
+| `nvim/.config/nvim/init.lua` | Entry point. Loads `lua/config/` and `lua/plugins/` |
+| `nvim/.config/nvim/lua/config/options.lua` | Your editor settings |
+| `nvim/.config/nvim/lua/config/keymaps.lua` | Your own keys |
+| `nvim/.config/nvim/lua/plugins/syberterminal.lua` | Your own plugins |
+| `nvim/.config/nvim/lazy-lock.json` | The exact plugin versions in use. Keep it, so every machine gets the same setup |
+| `nvim/.config/nvim/lazyvim.json` | The LazyVim extras that are switched on |
+
+The colours come from the default theme (tokyonight). A theme can be changed
+in `lua/plugins/` later.

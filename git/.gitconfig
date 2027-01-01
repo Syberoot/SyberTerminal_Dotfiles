@@ -1,0 +1,72 @@
+# =============================================================================
+#  SyberTerminal dotfiles - git settings
+#  Package: git/   (linked to ~/.gitconfig by stow)
+#
+#  Your name and email are NOT in this file (this repository is public).
+#  They live in ~/.gitconfig.local, which install.sh creates if it is missing.
+#  Check the result with:  git config --list --show-origin
+# =============================================================================
+
+[include]
+    path = ~/.gitconfig.local
+
+[init]
+    defaultBranch = main
+
+[core]
+    editor = nvim
+    # Commit with Linux line endings, never convert on checkout (safe with WSL).
+    autocrlf = input
+    # Files git ignores in every repository.
+    excludesfile = ~/.config/git/ignore
+    # The pager: when git-delta is installed, the shell sets GIT_PAGER=delta
+    # (see zsh/.config/zsh/tools/git.zsh). The delta settings are at the end.
+
+[pull]
+    # `git pull` only fast-forwards. If the branches diverged, git stops and
+    # you choose: `git pull --rebase` or `git pull --no-rebase`.
+    ff = only
+
+[push]
+    # `git push` of a new branch creates that branch on GitHub automatically.
+    autoSetupRemote = true
+
+[fetch]
+    prune = true                 # also delete local copies of deleted remote branches
+
+[rebase]
+    autoStash = true             # save uncommitted work before a rebase, restore after
+
+[rerere]
+    enabled = true               # remember how a conflict was solved
+
+[merge]
+    conflictstyle = zdiff3       # conflict markers also show the common origin
+
+[diff]
+    colorMoved = default         # moved lines get their own colour
+
+[color]
+    ui = auto
+
+[help]
+    autocorrect = prompt         # ask before running a corrected command name
+
+# --- Shortcuts: `git st` instead of `git status -sb` ---------------------------
+[alias]
+    st = status -sb
+    co = checkout
+    br = branch -vv
+    cm = commit -m
+    cam = commit -a -m
+    lg = log --oneline --graph --decorate --all
+    last = log -1 --stat
+    unstage = restore --staged
+    discard = restore
+    undo = reset --soft HEAD~1   # undo the last commit, keep its changes
+    amend = commit --amend --no-edit
+
+# --- git-delta (used only when it is installed) -------------------------------
+[delta]
+    navigate = true              # n / N jump between files
+    line-numbers = true
