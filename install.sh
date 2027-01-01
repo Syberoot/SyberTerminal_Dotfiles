@@ -7,7 +7,7 @@
 #    2. links every package in this repository into your home folder (stow),
 #    3. downloads the tmux plugins (TPM),
 #    4. prepares your private git settings (~/.gitconfig.local),
-#    5. links the commands with other names on Ubuntu (fd, ...),
+#    5. links the commands with other names on Ubuntu (fd, batcat, ...),
 #    6. optionally makes zsh your default shell.
 #
 #  Usage:
@@ -54,6 +54,9 @@ PROGRAMS=(
   "rg:ripgrep"              # step 6: search in files (used by LazyVim)
   "fdfind:fd-find"          # step 6: find files (called "fd" everywhere except Ubuntu/Debian)
   "cc:gcc"                  # step 6: a C compiler is needed by nvim-treesitter
+  "zoxide:zoxide"           # step 7: smart cd
+  "atuin:atuin"             # step 7: searchable shell history
+  "batcat:bat"              # step 7: cat with colours (called "batcat" on Ubuntu/Debian)
 )
 
 # --- Packages (top-level folders in this repo) to link ----------------------
@@ -64,6 +67,8 @@ PACKAGES=(
   "git"                     # step 5: ~/.gitconfig and ~/.config/git/ignore
   "lazygit"                 # step 5
   "nvim"                    # step 6: ~/.config/nvim (LazyVim)
+  "atuin"                   # step 7: ~/.config/atuin/config.toml
+  "bat"                     # step 7: ~/.config/bat/config
 )
 
 # --- Helpers ------------------------------------------------------------------
@@ -137,6 +142,45 @@ fi
 
 # --- 2. Link the dotfiles with stow --------------------------------------------
 command -v stow >/dev/null 2>&1 || die "GNU stow is not installed (apt install stow)"
+
+# Stow cannot link a file that already exists in the home folder as a normal
+# file (for example a ~/.gitconfig made by `git config --global`).
+conflicts=()
+for pkg in "${PACKAGES[@]}"; do
+  for f in "$REPO_DIR/$pkg"/* "$REPO_DIR/$pkg"/.[!.]*; do
+    [ -f "$f" ] || continue
+    target="$HOME/$(basename "$f")"
+    if [ -e "$target" ] && [ ! -L "$target" ]; then
+      conflicts+=("$target")
+    fi
+  done
+done
+
+if (( ${#conflicts[@]} )); then
+  warn "these files already exist and are not links from this repository:"
+  for c in "${conflicts[@]}"; do warn "  $c"; done
+  # Keep the git name and email from an existing ~/.gitconfig.
+  if [ -f "$HOME/.gitconfig" ] && [ ! -L "$HOME/.gitconfig" ] \
+     && ! grep -q '^ *name *=' "$HOME/.gitconfig.local" 2>/dev/null; then
+    old_name="$(git config --file "$HOME/.gitconfig" --get user.name || true)"
+    old_email="$(git config --file "$HOME/.gitconfig" --get user.email || true)"
+    if [ -n "$old_name" ]; then
+      printf '\n[user]\n    name = %s\n    email = %s\n' "$old_name" "$old_email" >> "$HOME/.gitconfig.local"
+      log "your git name and email were copied into ~/.gitconfig.local"
+    fi
+  fi
+  printf 'Rename them to <name>.old and continue? [y/N] '
+  read -r answer
+  if [ "$answer" = "y" ] || [ "$answer" = "Y" ]; then
+    for c in "${conflicts[@]}"; do
+      mv "$c" "$c.old"
+      log "renamed $c to $(basename "$c").old"
+    done
+  else
+    die "nothing was changed. Move the files aside yourself and run the script again."
+  fi
+fi
+
 log "linking packages into $HOME: ${PACKAGES[*]}"
 if ! stow -d "$REPO_DIR" -t "$HOME" "${PACKAGES[@]}"; then
   die "stow found a conflict. Move the file it names out of the way (for example
@@ -178,11 +222,15 @@ fi
 # Ubuntu and Debian install the file finder as "fdfind". LazyVim and most
 # tools look for "fd". A link in ~/.local/bin fixes this without renaming
 # the system file. (The same is done for "batcat" in the bat step.)
-if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
-  mkdir -p "$HOME/.local/bin"
-  ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
-  log "linked fd -> fdfind in ~/.local/bin"
-fi
+mkdir -p "$HOME/.local/bin"
+for pair in "fd:fdfind" "bat:batcat"; do
+  want="${pair%%:*}"
+  have="${pair#*:}"
+  if command -v "$have" >/dev/null 2>&1 && ! command -v "$want" >/dev/null 2>&1; then
+    ln -sf "$(command -v "$have")" "$HOME/.local/bin/$want"
+    log "linked $want -> $have in ~/.local/bin"
+  fi
+done
 
 # --- 6. Default shell ----------------------------------------------------------
 ZSH_BIN="$(command -v zsh || true)"

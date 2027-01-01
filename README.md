@@ -42,7 +42,7 @@ become the default shell. It detects the package manager (`apt`, `dnf`,
 
 | File | What it does |
 |---|---|
-| `install.sh` | Installs the programs, links the packages, downloads the tmux plugins, creates the private git settings, sets the default shell |
+| `install.sh` | Installs the programs, links the packages, downloads the tmux plugins, creates the private git settings, renames files that block linking (keeping a `.old` copy), sets the default shell |
 | `zsh/.zshrc` | The entry point. zsh reads it at start; it loads everything in `~/.config/zsh/` |
 | `zsh/.zsh_plugins.txt` | The list of zsh plugins (read by antidote, the plugin manager) |
 | `zsh/.config/zsh/00-env.zsh` | Environment: PATH, editor, language, XDG folders |
@@ -51,6 +51,10 @@ become the default shell. It detects the package manager (`apt`, `dnf`,
 | `zsh/.config/zsh/30-keybinds.zsh` | Extra keys: Home, End, Delete, Ctrl-Left/Right |
 | `zsh/.config/zsh/40-plugins.zsh` | Plugin settings and loading, the `cd` Tab menu preview, Tab right after `cd`, Up/Down history search |
 | `zsh/.config/zsh/tools/fzf.zsh` | fzf keys: Alt-R history, Ctrl-T file, Alt-C folder. Also the final Tab binding |
+| `zsh/.config/zsh/tools/zoxide.zsh` | Loads zoxide (`z`, `zi`) |
+| `zsh/.config/zsh/tools/atuin.zsh` | Loads atuin (history database) |
+| `atuin/.config/atuin/config.toml` | atuin settings |
+| `bat/.config/bat/config` | bat settings (the coloured `cat`) |
 | `zsh/.config/zsh/tools/starship.zsh` | Starts the starship prompt |
 | `tmux/.config/tmux/tmux.conf` | tmux: keys, status line, plugins (sessionx, floax, resurrect, continuum) |
 | `zsh/.config/zsh/tools/tmux.zsh` | Starts tmux automatically on every login, shortcuts `tm` and `tl` |
@@ -167,8 +171,7 @@ readlink ~/.zshrc
 | done (step 4) | tmux + TPM (tmux-sessionx, tmux-floax, resurrect, continuum) | terminal multiplexer | `tmux/.config/tmux/tmux.conf` |
 | done (step 5) | git, lazygit, gh, git-delta | git settings, menu-driven git, GitHub CLI, coloured diffs | `git/`, `lazygit/` |
 | done (step 6) | neovim + LazyVim, ripgrep, fd-find, gcc | editor | `nvim/.config/nvim/` |
-| planned | zoxide, atuin | smart `cd`, history search | shell integration + `~/.config/atuin/` |
-| planned | bat | modern core utilities | aliases + `~/.config/bat/` |
+| done (step 7) | zoxide, atuin, bat | smart `cd`, history search, coloured `cat` | `atuin/`, `bat/`, files in `tools/` |
 | planned | mise | runtime versions, env vars, tasks | `~/.config/mise/` |
 | planned | superfile | file manager | `~/.config/superfile/` |
 | planned | workmux | git worktrees + tmux windows for agents | shell completion |
@@ -305,11 +308,14 @@ plugins listed in `tmux.conf` into `~/.local/share/tmux/plugins`. Inside tmux,
 | `prefix + [` then `v`, `y` | Scroll and copy: `v` starts selecting, `y` copies to the clipboard of your computer |
 | `prefix + d` | Detach: leave tmux, everything keeps running |
 | `tm` | In a shell without tmux: open the session `main` |
+| `prefix + [` then `PageUp` | Scroll back through the history. `q` returns |
 | `prefix + r` | Reload the configuration after editing it |
 | `prefix + x` | Close a pane (tmux asks for confirmation) |
 
-To select text with Tabby itself instead of tmux, hold **Shift** while
-dragging with the mouse.
+The mouse is switched off in tmux, so it behaves as always in Tabby: select
+to copy, right-click for the context menu. To let tmux use the mouse
+(click on panes, scroll with the wheel), change `mouse off` to `mouse on`
+in `tmux.conf`. Then hold Shift to select or right-click in Tabby.
 
 **tmux starts automatically.** Every login lands directly in the session
 `main`, also after a reboot or a lost connection. To get a shell without tmux,
@@ -399,3 +405,27 @@ The full key list is in the [Neovim cheat sheet](https://github.com/Syberoot/Che
 
 The colours come from the default theme (tokyonight). A theme can be changed
 in `lua/plugins/` later.
+
+---
+
+## Step 7 - zoxide, atuin and bat
+
+```bash
+sudo apt install -y zoxide atuin bat
+./install.sh --no-packages --no-chsh   # links the packages and links bat -> batcat
+```
+
+| Tool | What it does | How you use it |
+|---|---|---|
+| zoxide | Remembers the folders you visit | `z dot` jumps to the best match, `zi` shows a list. Also used by the tmux session switcher (`prefix + o`) |
+| atuin | Keeps every command in a database and searches it | `Alt-r` opens the search. Up and Down keep their quick in-line search |
+| bat | `cat` with colours | `cat file` prints with colours, `bat file` adds line numbers and a pager, `ccat` is the plain `cat` |
+
+Ubuntu calls the programs `batcat` and `fdfind`. `install.sh` links them in
+`~/.local/bin` as `bat` and `fd`.
+
+| Settings | File |
+|---|---|
+| atuin | `atuin/.config/atuin/config.toml` |
+| bat | `bat/.config/bat/config` |
+| History search key | `zsh/.config/zsh/tools/fzf.zsh` (the lines with `\er`) |

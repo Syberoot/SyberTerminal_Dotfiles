@@ -26,6 +26,13 @@ else
   alias la='ls -A'
 fi
 
+# --- cat with colours: bat (installed in step 7) ------------------------------
+# Ubuntu calls the program "batcat"; install.sh links it as "bat".
+if (( $+commands[bat] )); then
+  alias cat='bat --paging=never --style=plain'   # colours, no pager, no line numbers
+  alias ccat='command cat'                       # the plain cat
+fi
+
 # --- Dotfiles workflow -------------------------------------------------------
 alias dot='cd "$DOTFILES_DIR"'          # go to the dotfiles repo
 alias dotst='git -C "$DOTFILES_DIR" status -s'

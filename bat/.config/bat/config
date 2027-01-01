@@ -1,0 +1,6 @@
+# bat settings (installed in step 7). One command-line option per line.
+# All options: bat --help      Ubuntu and Debian call the program "batcat";
+# install.sh links it as "bat".
+
+# Line numbers and a marker for new lines in git repositories
+--style="numbers,changes"

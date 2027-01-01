@@ -5,12 +5,18 @@
 #   Alt-C   change into a folder found by fuzzy search
 #
 # History search is on Alt-R instead of fzf's default Ctrl-R, because Tabby
-# uses Ctrl-R for "reconnect". To use another key, change the two lines below
-# ('\er' = Alt-R, '^P' = Ctrl-P, ...).
+# uses Ctrl-R for "reconnect". To use another key, change '\er' below
+# ('\er' = Alt-R, '^P' = Ctrl-P, ...). When atuin is installed (step 7), its
+# search opens on Alt-R instead of the simpler fzf search.
 if (( $+commands[fzf] )); then
   source <(fzf --zsh)
-  bindkey -M viins '\er' fzf-history-widget
-  bindkey -M emacs '\er' fzf-history-widget
+  if (( $+widgets[atuin-search-viins] )); then
+    bindkey -M viins '\er' atuin-search-viins
+    bindkey -M emacs '\er' atuin-search
+  else
+    bindkey -M viins '\er' fzf-history-widget
+    bindkey -M emacs '\er' fzf-history-widget
+  fi
 
   # fzf's script binds Tab to its own completion. We want the fzf-tab plugin
   # instead (configured in 40-plugins.zsh), so Tab is bound again here.

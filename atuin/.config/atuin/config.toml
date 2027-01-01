@@ -1,0 +1,14 @@
+# atuin settings (installed in step 7).
+# All options: https://atuin.sh/docs/config/
+
+# The history stays on this machine. Syncing needs an atuin account.
+sync_enabled = false
+update_check = false
+
+# Search
+search_mode = "fuzzy"       # "prefix" only matches the start of a command
+inline_height = 0           # 0 = full-screen search window
+enter_accept = false        # Enter picks the command; press Enter again to run it
+style = "auto"              # follow the terminal's light or dark background
+show_help = true
+show_preview = true
